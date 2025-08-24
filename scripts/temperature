@@ -1,11 +1,19 @@
-#!/bin/sh
-# mcli c show --active | grep vpn >/dev/null && echo "<span foreground='#81a1c1' background='#2e3440' size='x-large'></span><span background='#81a1c1'> <span foreground='#2e3440' size='large' rise='1pt'></span> </span><span background='#81a1c1' foreground='#2e3440' size='x-large'></span>" || echo "<span foreground='#81a1c1' background='#2e3440' size='x-large'></span><span background='#81a1c1'> <span foreground='#bf616a' size='large' rise='1pt'></span> </span><span background='#81a1c1' foreground='#2e3440' size='x-large'></span>"
+#!/bin/bash
 
+# Detect hwmon device for CPU (Intel: coretemp, AMD: k10temp)
+HWMON=$(for d in /sys/class/hwmon/hwmon*; do
+    [[ -f "$d/name" ]] && grep -qE "coretemp|k10temp" "$d/name" && echo "$d"
+done | head -n 1)
 
-t1=$(cat /sys/devices/platform/coretemp.0/hwmon/hwmon2/temp1_input)
-t2=$(cat /sys/devices/platform/coretemp.0/hwmon/hwmon2/temp2_input)
-t3=$(cat /sys/devices/platform/coretemp.0/hwmon/hwmon2/temp3_input)
-tmps="${t1%000}-${t2%000}-${t3%000}"
+if [[ -z "$HWMON" ]]; then
+    echo "<span foreground='#81a1c1'> N/A</span>"
+    exit 1
+fi
 
-
-echo "<span foreground='#81a1c1' background='#2e3440' size='x-large'></span><span background='#81a1c1'><span foreground='#2e3440' size='small' rise='1pt'> $tmps</span> </span><span background='#81a1c1' foreground='#2e3440' size='x-large'></span>"
+# Package temp (usually temp1_input)
+if [[ -f "$HWMON/temp1_input" ]]; then
+    val=$(($(cat "$HWMON/temp1_input") / 1000))
+    echo "<span foreground='#81a1c1'></span> <span>$val°C</span>"
+else
+    echo "<span foreground='#81a1c1'> N/A</span>"
+fi
